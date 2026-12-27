@@ -4,6 +4,30 @@ import assert from 'assert'
 let n
 
 describe('Interval', function () {
+  it('should enclose trigonometric values for negative arguments', function () {
+    for (const x of [-50, -100, -952, -1000]) {
+      for (const fn of ['cos', 'sin', 'tan'] as const) {
+        const result = Interval[fn](new Interval(x))
+        const value = Math[fn](x)
+        assert(result.lo <= value && value <= result.hi, fn + '(' + x + ')')
+      }
+    }
+  })
+
+  it('should round the upper cosine bound outwards across a minimum', function () {
+    const result = Interval.cos(new Interval(-6.25, -2.5))
+    assert(result.lo <= -1)
+    assert(result.hi >= Math.cos(-6.25))
+  })
+
+  it('should retain sine precision near zero', function () {
+    for (const x of [-1e-20, 1e-20]) {
+      const result = Interval.sin(new Interval(x))
+      assert(result.lo <= Math.sin(x) && Math.sin(x) <= result.hi)
+      assert(result.hi - result.lo < 1e-34)
+    }
+  })
+
   it('should compute the cosine function', function () {
     n = Interval.cos(new Interval(0, 0))
     Interval.almostEqual(n, [1, 1])

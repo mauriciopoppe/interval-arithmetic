@@ -24,24 +24,6 @@ function onlyInfinity(x: Interval): boolean {
 }
 
 /**
- * moves interval 2PI * k to the right until both bounds are positive
- * @param interval
- */
-function handleNegative(interval: Interval): Interval {
-  if (interval.lo < 0) {
-    if (interval.lo === -Infinity) {
-      interval.lo = 0
-      interval.hi = Infinity
-    } else {
-      const n = Math.ceil(-interval.lo / constants.PI_TWICE_LOW)
-      interval.lo += constants.PI_TWICE_LOW * n
-      interval.hi += constants.PI_TWICE_LOW * n
-    }
-  }
-  return interval
-}
-
-/**
  * Computes the cosine of `x`
  *
  * @example
@@ -91,12 +73,13 @@ export function cos(x: Interval): Interval {
     return constants.EMPTY
   }
 
-  // create a clone of `x` because the clone is going to be modified
-  const cache = new Interval().set(x.lo, x.hi)
-  handleNegative(cache)
+  if (utils.isWhole(x)) {
+    return new Interval(-1, 1)
+  }
 
+  // Cosine is even. Reflect negative arguments without adding a rounded multiple of 2π.
   const pi2 = constants.PI_TWICE
-  const t = algebra.fmod(cache, pi2)
+  const t = algebra.fmod(misc.abs(x), pi2)
   if (misc.width(t) >= pi2.lo) {
     return new Interval(-1, 1)
   }
@@ -110,17 +93,16 @@ export function cos(x: Interval): Interval {
 
   const lo = t.lo
   const hi = t.hi
-  const rlo = rmath.cosLo(hi)
   const rhi = rmath.cosHi(lo)
   // it's ensured that t.lo < pi and that t.lo >= 0
   if (hi <= constants.PI_LOW) {
     // when t.hi < pi
     // [cos(t.lo), cos(t.hi)]
-    return new Interval(rlo, rhi)
+    return new Interval(rmath.cosLo(hi), rhi)
   } else if (hi <= pi2.lo) {
     // when t.hi < 2pi
     // [-1, max(cos(t.lo), cos(t.hi))]
-    return new Interval(-1, Math.max(rlo, rhi))
+    return new Interval(-1, Math.max(rmath.cosHi(hi), rhi))
   } else {
     // t.lo < pi and t.hi > 2pi
     return new Interval(-1, 1)
@@ -172,6 +154,10 @@ export function sin(x: Interval): Interval {
   if (utils.isEmpty(x) || onlyInfinity(x)) {
     return constants.EMPTY
   }
+  // Sine is increasing here. Shifting by π/2 would lose precision near zero.
+  if (x.lo >= -constants.PI_HALF_LOW && x.hi <= constants.PI_HALF_LOW) {
+    return new Interval(rmath.sinLo(x.lo), rmath.sinHi(x.hi))
+  }
   return cos(arithmetic.sub(x, constants.PI_HALF))
 }
 
@@ -209,12 +195,13 @@ export function tan(x: Interval): Interval {
     return constants.EMPTY
   }
 
-  // create a clone of `x` because the clone is going to be modified
-  const cache = new Interval().set(x.lo, x.hi)
-  handleNegative(cache)
+  if (x.lo < 0 && x.hi <= 0) {
+    return arithmetic.negative(tan(arithmetic.negative(x)))
+  }
 
   const pi = constants.PI
-  let t = algebra.fmod(cache, pi)
+  // An interval spanning zero is already centered on the principal branch.
+  let t = x.lo < 0 ? x : algebra.fmod(x, pi)
   if (t.lo >= constants.PI_HALF_LOW) {
     t = arithmetic.sub(t, pi)
   }
