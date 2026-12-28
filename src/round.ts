@@ -22,6 +22,10 @@ function next(v: number): number {
 function toInteger(x: number): number {
   return x < 0 ? Math.ceil(x) : Math.floor(x)
 }
+// 1 / n is exact only for these
+function isPowerOfTwo(n: number): boolean {
+  return Number.isInteger(Math.log2(n))
+}
 
 const cache = {
   prev: prev,
@@ -190,6 +194,37 @@ const round = {
       power >>= 1
     }
     return y
+  },
+
+  /**
+   * @ignore
+   * Lower bound of the nth root of x (x >= 0). 1 / n is usually rounded, so the
+   * neighbour of 1 / n that gives the smaller root is used as the exponent
+   * @param {number} x
+   * @param {number} n
+   * @returns {number}
+   */
+  rootLo(x: number, n: number): number {
+    let power = 1 / n
+    if (!isPowerOfTwo(n)) {
+      power = x < 1 ? round.next(power) : round.prev(power)
+    }
+    return round.prev(Math.pow(x, power))
+  },
+
+  /**
+   * @ignore
+   * Upper bound of the nth root of x (x >= 0), see `rootLo`
+   * @param {number} x
+   * @param {number} n
+   * @returns {number}
+   */
+  rootHi(x: number, n: number): number {
+    let power = 1 / n
+    if (!isPowerOfTwo(n)) {
+      power = x < 1 ? round.prev(power) : round.next(power)
+    }
+    return round.next(Math.pow(x, power))
   },
 
   // prettier-ignore

@@ -129,6 +129,14 @@ describe('Interval', function () {
     assert(n.hi === Infinity)
   })
 
+  it('should enclose odd powers of intervals with mixed signs', function () {
+    n = Interval.pow(new Interval(-2, 3), 3)
+    assert(Interval.hasValue(n, -8))
+    assert(Interval.hasValue(n, 27))
+    n = Interval.pow(new Interval(-3, 1), 5)
+    assert(Interval.hasValue(n, -243))
+  })
+
   it('should compute the square root of an interval', function () {
     n = Interval.sqrt(new Interval(4, 9))
     Interval.almostEqual(n, [2, 3])
@@ -171,5 +179,17 @@ describe('Interval', function () {
     Interval.almostEqual(n, [-3, -2])
     n = Interval.nthRoot(new Interval(-27, -8), new Interval(3, 4))
     assert(Interval.isEmpty(n))
+  })
+
+  it('should enclose the nth root when 1 / n is not exact', function () {
+    n = Interval.nthRoot(new Interval(27000), 3)
+    assert(Interval.hasValue(n, 30))
+    n = Interval.nthRoot(new Interval(-27000), 3)
+    assert(Interval.hasValue(n, -30))
+    // the exact root of 2^-300 is 2^-100
+    n = Interval.nthRoot(new Interval(Math.pow(2, -300)), 3)
+    assert(Interval.hasValue(n, Math.pow(2, -100)))
+    n = Interval.nthRoot(new Interval(Math.pow(2, 1000)), 5)
+    assert(Interval.hasValue(n, Math.pow(2, 200)))
   })
 })
