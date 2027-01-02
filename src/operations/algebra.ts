@@ -209,12 +209,11 @@ export function sqrt(x: Interval): Interval {
  * ```
  *
  * @param {Interval} x
- * @param {number|Interval} n A number or a singleton interval
+ * @param {number|Interval} n A positive number or a singleton interval containing a positive number
  * @return {Interval}
  */
 export function nthRoot(x: Interval, n: Interval | number): Interval {
-  if (utils.isEmpty(x) || n < 0) {
-    // compute 1 / x^-power if power is negative
+  if (utils.isEmpty(x)) {
     return constants.EMPTY
   }
 
@@ -224,6 +223,10 @@ export function nthRoot(x: Interval, n: Interval | number): Interval {
       return constants.EMPTY
     }
     n = n.lo
+  }
+
+  if (n <= 0) {
+    return constants.EMPTY
   }
 
   if (x.hi < 0) {

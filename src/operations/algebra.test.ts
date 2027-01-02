@@ -181,6 +181,15 @@ describe('Interval', function () {
     assert(Interval.isEmpty(n))
   })
 
+  it('should reject nonpositive nth-root degrees consistently', function () {
+    for (const degree of [-3, 0]) {
+      for (const x of [new Interval(8), new Interval(8, 27), new Interval(-8)]) {
+        assert(Interval.isEmpty(Interval.nthRoot(x, degree)))
+        assert(Interval.isEmpty(Interval.nthRoot(x, new Interval(degree))))
+      }
+    }
+  })
+
   it('should enclose the nth root when 1 / n is not exact', function () {
     n = Interval.nthRoot(new Interval(27000), 3)
     assert(Interval.hasValue(n, 30))
